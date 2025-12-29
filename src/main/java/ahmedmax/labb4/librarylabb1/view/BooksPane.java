@@ -32,7 +32,7 @@ public class BooksPane extends VBox {
     public BooksPane(BookDbInterface booksDb) {
         this.controller = new LibController(booksDb, this);
         this.init(controller);
-        this.addEventHandlers();
+        this.controller.initializeEventHandlers();
     }
 
     /**

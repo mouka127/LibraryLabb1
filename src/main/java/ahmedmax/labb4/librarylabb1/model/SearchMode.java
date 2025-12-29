@@ -5,8 +5,7 @@ public enum SearchMode {
     Author("Författare"),
     ISBN("ISBN"),
     Genre("Genre"),
-    Rating("Betyg"),
-    Publisher("Förlag");
+    Rating("Betyg");
 
     private final String displayName;
 
