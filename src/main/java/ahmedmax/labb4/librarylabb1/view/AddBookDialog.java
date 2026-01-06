@@ -2,6 +2,7 @@ package ahmedmax.labb4.librarylabb1.view;
 
 import ahmedmax.labb4.librarylabb1.model.Author;
 import ahmedmax.labb4.librarylabb1.model.Book;
+import ahmedmax.labb4.librarylabb1.model.Genre;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
@@ -29,9 +30,21 @@ public class AddBookDialog extends Dialog<Void> {
         authorListView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         authorListView.setPrefHeight(100);
 
-        ListView<String> genreListView = new ListView<>();
+        ListView<Genre> genreListView = new ListView<>();
         genreListView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         genreListView.setPrefHeight(100);
+
+        genreListView.setCellFactory(lv -> new ListCell<Genre>() {
+            @Override
+            protected void updateItem(Genre genre, boolean empty) {
+                super.updateItem(genre, empty);
+                if (empty || genre == null) {
+                    setText(null);
+                } else {
+                    setText(genre.getName());
+                }
+            }
+        });
 
         controller.getAllAuthors(
                 authors -> {
@@ -67,26 +80,42 @@ public class AddBookDialog extends Dialog<Void> {
                 String isbn = isbnField.getText().trim();
                 String publisher = publisherField.getText().trim();
 
+                // Validera input
                 if (title.isEmpty() || isbn.isEmpty()){
                     showError("Du måste ange både titel och ISBN");
                     return null;
                 }
 
+                // Hämta valda författar-IDs
                 List<Integer> authorIds = new ArrayList<>();
                 for (Author a : authorListView.getSelectionModel().getSelectedItems()){
                     authorIds.add(a.getAuthorID());
                 }
 
-                List<String> selectedGenres = new ArrayList<>();
-                for (String genre : genreListView.getSelectionModel().getSelectedItems()){
-                    selectedGenres.add(genre);
+                if (authorIds.isEmpty()) {
+                    showError("Du måste välja minst en författare");
+                    return null;
+                }
+
+                List<Genre> selectedGenreNames = new ArrayList<>(
+                        genreListView.getSelectionModel().getSelectedItems()
+                );
+
+                if (selectedGenreNames.isEmpty()) {
+                    showError("Du måste välja minst en genre");
+                    return null;
                 }
 
                 Book newBook = new Book(isbn, title);
                 newBook.setPublisher(publisher);
                 newBook.setRating(0.0);
 
-                controller.addBook(newBook, authorIds, new ArrayList<>(),
+                List<Integer> genreIds = new ArrayList<>();
+                for (Genre genre : selectedGenreNames){
+                    genreIds.add(genre.getGenreId());
+                }
+
+                controller.addBook(newBook, authorIds, genreIds,
                         () -> {
                             showInfo("Boken tillagd!");
                             onSuccess.run();

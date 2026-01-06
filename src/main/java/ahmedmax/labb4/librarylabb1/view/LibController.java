@@ -1,9 +1,6 @@
 package ahmedmax.labb4.librarylabb1.view;
 
-import ahmedmax.labb4.librarylabb1.model.Author;
-import ahmedmax.labb4.librarylabb1.model.Book;
-import ahmedmax.labb4.librarylabb1.model.BookDbInterface;
-import ahmedmax.labb4.librarylabb1.model.SearchMode;
+import ahmedmax.labb4.librarylabb1.model.*;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 
@@ -156,11 +153,11 @@ public class LibController {
         worker.start();
     }
 
-    public void getAllGenres(Consumer<List<String>> onSuccess, Consumer<Throwable> onError) {
+    public void getAllGenres(Consumer<List<Genre>> onSuccess, Consumer<Throwable> onError) {
         Runnable task = new Runnable() {
             public void run() {
                 try {
-                    List<String> genres = booksDb.getAllGenres();
+                    List<Genre> genres = booksDb.getAllGenres();
                     if (onSuccess != null) {
                         Platform.runLater(new Runnable() {
                             public void run() {

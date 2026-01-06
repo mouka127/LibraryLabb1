@@ -14,7 +14,6 @@ import java.util.List;
  * The main pane for the view, extending VBox and including the menus. An
  * internal BorderPane holds the TableView for books and a search utility.
  *
- * @author anderslm@kth.se
  */
 public class BooksPane extends VBox {
 
@@ -168,9 +167,10 @@ public class BooksPane extends VBox {
 
         if (!book.getGenres().isEmpty()) {
             details.append("Genrer: ");
-            for (int i = 0; i < book.getGenres().size(); i++) {
-                details.append(book.getGenres().get(i));
-                if (i < book.getGenres().size() - 1) {
+            List<Genre> genres = book.getGenres();
+            for (int i = 0; i < genres.size(); i++) {
+                details.append(genres.get(i).getName());
+                if (i < genres.size() - 1) {
                     details.append(", ");
                 }
             }
