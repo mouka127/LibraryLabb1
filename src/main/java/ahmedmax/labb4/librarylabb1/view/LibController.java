@@ -6,7 +6,6 @@ import javafx.scene.control.Alert;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 import static javafx.scene.control.Alert.AlertType.*;
 
@@ -30,7 +29,12 @@ public class LibController {
                 try {
                     boolean success = booksDb.connect();
                     if (success) {
-                        System.out.println("Ansluten");
+                        Platform.runLater(new Runnable() {
+                            public void run() {
+                                booksView.showAlertAndWait("Ansluten till databasen", INFORMATION);
+                                showAllBooks();
+                            }
+                        });
                     }
                 } catch (Exception e) {
                     Platform.runLater(new Runnable() {
@@ -51,7 +55,11 @@ public class LibController {
             public void run() {
                 try {
                     booksDb.disconnect();
-                    System.out.println("Frånkopplad");
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            booksView.showAlertAndWait("Frånkopplad från databasen", INFORMATION);
+                        }
+                    });
                 } catch (Exception e) {
                     Platform.runLater(new Runnable() {
                         public void run() {
@@ -94,7 +102,12 @@ public class LibController {
                                 double minRating = Double.parseDouble(searchFor.trim());
                                 result = booksDb.findByRating(minRating);
                             } catch (NumberFormatException e) {
-                                throw new RuntimeException("Ange giltig nummer för rating");
+                                Platform.runLater(new Runnable() {
+                                    public void run() {
+                                        booksView.showAlertAndWait("Ange giltig nummer för rating", ERROR);
+                                    }
+                                });
+                                return;
                             }
                             break;
                         default:
@@ -125,26 +138,22 @@ public class LibController {
         worker.start();
     }
 
-    public void getAllAuthors(Consumer<List<Author>> onSuccess, Consumer<Throwable> onError) {
+    public void getAllAuthors() {
         Runnable task = new Runnable() {
             public void run() {
                 try {
                     List<Author> authors = booksDb.getAllAuthors();
-                    if (onSuccess != null) {
-                        Platform.runLater(new Runnable() {
-                            public void run() {
-                                onSuccess.accept(authors);
-                            }
-                        });
-                    }
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            booksView.updateAuthorsList(authors);
+                        }
+                    });
                 } catch (Exception e) {
-                    if (onError != null) {
-                        Platform.runLater(new Runnable() {
-                            public void run() {
-                                onError.accept(e);
-                            }
-                        });
-                    }
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            booksView.showAlertAndWait("Kunde inte hämta författare: " + e.getMessage(), ERROR);
+                        }
+                    });
                 }
             }
         };
@@ -153,26 +162,22 @@ public class LibController {
         worker.start();
     }
 
-    public void getAllGenres(Consumer<List<Genre>> onSuccess, Consumer<Throwable> onError) {
+    public void getAllGenres() {
         Runnable task = new Runnable() {
             public void run() {
                 try {
                     List<Genre> genres = booksDb.getAllGenres();
-                    if (onSuccess != null) {
-                        Platform.runLater(new Runnable() {
-                            public void run() {
-                                onSuccess.accept(genres);
-                            }
-                        });
-                    }
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            booksView.updateGenresList(genres);
+                        }
+                    });
                 } catch (Exception e) {
-                    if (onError != null) {
-                        Platform.runLater(new Runnable() {
-                            public void run() {
-                                onError.accept(e);
-                            }
-                        });
-                    }
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            booksView.showAlertAndWait("Kunde inte hämta genrer: " + e.getMessage(), ERROR);
+                        }
+                    });
                 }
             }
         };
@@ -181,54 +186,22 @@ public class LibController {
         worker.start();
     }
 
-    public void getGenreId(String name, Consumer<Integer> onSuccess, Consumer<Throwable> onError) {
-        Runnable task = new Runnable() {
-            public void run() {
-                try {
-                    Integer genreId = booksDb.getGenreId(name);
-                    if (onSuccess != null) {
-                        Platform.runLater(new Runnable() {
-                            public void run() {
-                                onSuccess.accept(genreId);
-                            }
-                        });
-                    }
-                } catch (Exception e) {
-                    if (onError != null) {
-                        Platform.runLater(new Runnable() {
-                            public void run() {
-                                onError.accept(e);
-                            }
-                        });
-                    }
-                }
-            }
-        };
-
-        Thread worker = new Thread(task);
-        worker.start();
-    }
-
-    public void getAuthorsForBook(int bookId, Consumer<List<Author>> onSuccess, Consumer<Throwable> onError) {
+    public void getAuthorsForBook(int bookId) {
         Runnable task = new Runnable() {
             public void run() {
                 try {
                     List<Author> authors = booksDb.getAuthorsForBook(bookId);
-                    if (onSuccess != null) {
-                        Platform.runLater(new Runnable() {
-                            public void run() {
-                                onSuccess.accept(authors);
-                            }
-                        });
-                    }
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            booksView.showAuthorsForBook(authors);
+                        }
+                    });
                 } catch (Exception e) {
-                    if (onError != null) {
-                        Platform.runLater(new Runnable() {
-                            public void run() {
-                                onError.accept(e);
-                            }
-                        });
-                    }
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            booksView.showAlertAndWait("Kunde inte hämta författare för boken: " + e.getMessage(), ERROR);
+                        }
+                    });
                 }
             }
         };
@@ -237,26 +210,30 @@ public class LibController {
         worker.start();
     }
 
-    public void addBook(Book book, List<Integer> authorIds, List<Integer> genreIds, Runnable onSuccess, Consumer<Throwable> onError) {
+    public void addBook(Book book, List<Integer> authorIds, List<Integer> genreIds) {
         Runnable task = new Runnable() {
             public void run() {
                 try {
                     boolean success = booksDb.addBook(book, authorIds, genreIds);
-                    if (success && onSuccess != null) {
-                        Platform.runLater(new Runnable() {
-                            public void run() {
-                                onSuccess.run();
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            if (success) {
+                                booksView.showAlertAndWait("Bok tillagd!", INFORMATION);
+                                String currentSearch = booksView.getSearchFieldText();
+                                if (currentSearch != null && !currentSearch.trim().isEmpty()) {
+                                    booksView.triggerSearch();
+                                }
+                            } else {
+                                booksView.showAlertAndWait("Kunde inte lägga till bok", ERROR);
                             }
-                        });
-                    }
+                        }
+                    });
                 } catch (Exception e) {
-                    if (onError != null) {
-                        Platform.runLater(new Runnable() {
-                            public void run() {
-                                onError.accept(e);
-                            }
-                        });
-                    }
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            booksView.showAlertAndWait("Kunde inte lägga till bok: " + e.getMessage(), ERROR);
+                        }
+                    });
                 }
             }
         };
@@ -265,26 +242,30 @@ public class LibController {
         worker.start();
     }
 
-    public void rateBook(int bookId, int rating, Runnable onSuccess, Consumer<Throwable> onError) {
+    public void rateBook(int bookId, int rating) {
         Runnable task = new Runnable() {
             public void run() {
                 try {
                     boolean success = booksDb.rateBook(bookId, rating);
-                    if (success && onSuccess != null) {
-                        Platform.runLater(new Runnable() {
-                            public void run() {
-                                onSuccess.run();
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            if (success) {
+                                booksView.showAlertAndWait("Betyg satt!", INFORMATION);
+                                String currentSearch = booksView.getSearchFieldText();
+                                if (currentSearch != null && !currentSearch.trim().isEmpty()) {
+                                    booksView.triggerSearch();
+                                }
+                            } else {
+                                booksView.showAlertAndWait("Kunde inte sätta betyg", ERROR);
                             }
-                        });
-                    }
+                        }
+                    });
                 } catch (Exception e) {
-                    if (onError != null) {
-                        Platform.runLater(new Runnable() {
-                            public void run() {
-                                onError.accept(e);
-                            }
-                        });
-                    }
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            booksView.showAlertAndWait("Kunde inte sätta betyg: " + e.getMessage(), ERROR);
+                        }
+                    });
                 }
             }
         };
@@ -294,41 +275,86 @@ public class LibController {
     }
 
     public void showBookDetailsWithAuthors(Book book) {
-        getAuthorsForBook(book.getBookId(),
-                authors -> {
-                    Platform.runLater(new Runnable() {
-                        public void run() {
-                            showAuthorsDialog(book, authors);
-                        }
-                    });
-                },
-                error -> {
-                    Platform.runLater(new Runnable() {
-                        public void run() {
-                            booksView.showAlertAndWait("Kunde inte hämta författare: " + error.getMessage(), Alert.AlertType.ERROR);
-                        }
-                    });
-                });
+        getAuthorsForBook(book.getBookId());
     }
 
-    private void showAuthorsDialog(Book book, List<Author> authors) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("Författare för: ").append(book.getTitle()).append("\n\n");
+    public void getGenreId(String name) {
+        Runnable task = new Runnable() {
+            public void run() {
+                try {
+                    int genreId = booksDb.getGenreId(name);
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            booksView.handleGenreIdLoaded(genreId, name);
+                        }
+                    });
+                } catch (Exception e) {
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            booksView.showAlertAndWait("Kunde inte hämta genre ID: " + e.getMessage(), ERROR);
+                        }
+                    });
+                }
+            }
+        };
 
-        for (Author author : authors) {
-            sb.append(". ").append(author.getName()).append("\n");
-            sb.append("  Ålder: ").append(author.getAge()).append(" år\n");
-            sb.append("  Nationalitet: ").append(author.getNationality()).append("\n\n");
-        }
+        Thread worker = new Thread(task);
+        worker.start();
+    }
+    private void showAllBooks() {
+        Runnable task = new Runnable() {
+            public void run() {
+                try {
+                    List<Book> allBooks = booksDb.getAllBooks();
+                    final List<Book> finalResult = allBooks;
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            if (finalResult == null || finalResult.isEmpty()) {
+                                booksView.showAlertAndWait("Databasen är tom", INFORMATION);
+                            } else {
+                                booksView.displayBooks(finalResult);
+                            }
+                        }
+                    });
+                } catch (Exception e) {
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            booksView.showAlertAndWait("Kunde inte hämta böcker: " + e.getMessage(), ERROR);
+                        }
+                    });
+                }
+            }
+        };
 
-        if (authors.isEmpty()) {
-            sb.append("Inga författare registrerade för denna bok.");
-        }
+        Thread worker = new Thread(task);
+        worker.start();
+    }
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Författare");
-        alert.setHeaderText(book.getTitle());
-        alert.setContentText(sb.toString());
-        alert.showAndWait();
+    public void loadAuthorsAndGenresForDialog() {
+        Thread loadingThread = new Thread(new Runnable() {
+            public void run() {
+                try {
+                    List<Author> authors = booksDb.getAllAuthors();
+                    List<Genre> genres = booksDb.getAllGenres();
+
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            booksView.updateAuthorsList(authors);
+                            booksView.updateGenresList(genres);
+                            booksView.onAuthorsAndGenresLoaded();
+                        }
+                    });
+                } catch (Exception e) {
+                    Platform.runLater(new Runnable() {
+                        public void run() {
+                            booksView.showAlertAndWait("Kunde inte ladda data: " + e.getMessage(), ERROR);
+                        }
+                    });
+                }
+            }
+        });
+
+        loadingThread.start();
     }
 }
+

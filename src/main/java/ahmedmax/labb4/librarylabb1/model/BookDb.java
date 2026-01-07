@@ -390,6 +390,26 @@ public class BookDb implements BookDbInterface {
     }
 
     /**
+     * Retrieves all books from the database.
+     * @return list of all books
+     */
+    @Override
+    public List<Book> getAllBooks() throws SQLException{
+        String query = "SELECT book_id, title, isbn, publisher, rating FROM Book ORDER BY title";
+        PreparedStatement statement = null;
+        ResultSet rs = null;
+
+        try {
+            statement = conn.prepareStatement(query);
+            rs = statement.executeQuery();
+            return executeBookQuery(rs);
+        } finally {
+            closeResultSet(rs);
+            closeStatement(statement);
+        }
+    }
+
+    /**
      * Converts ResultSet to List of Book objects.
      * Loads authors and genres for each book.
      * @param rs the ResultSet from a book query

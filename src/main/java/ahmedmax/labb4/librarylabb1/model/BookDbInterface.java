@@ -112,4 +112,6 @@ public interface BookDbInterface {
      * @throws SQLException if update fails
      */
     boolean rateBook(int bookId, int rating) throws SQLException;
+
+    List<Book> getAllBooks() throws SQLException;
 }

@@ -28,6 +28,15 @@ public class BooksPane extends VBox {
 
     private final LibController controller;
 
+
+
+    private ObservableList<Author> allAuthors = FXCollections.observableArrayList();
+    private ObservableList<Genre> allGenres = FXCollections.observableArrayList();
+    private AddBookDialog currentAddBookDialog;
+    private boolean authorsAndGenresLoaded = false;
+    private boolean dialogWaitingToShow = false;
+    private AddBookDialog pendingDialog = null;
+
     public BooksPane(BookDbInterface booksDb) {
         this.controller = new LibController(booksDb, this);
         this.init(controller);
@@ -43,7 +52,6 @@ public class BooksPane extends VBox {
     public void displayBooks(List<Book> books) {
         booksInTable.clear();
         booksInTable.addAll(books);
-        controller.connectToDatabase();
     }
 
     /**
@@ -154,6 +162,7 @@ public class BooksPane extends VBox {
         menuBar = new MenuBar();
         menuBar.getMenus().addAll(fileMenu, bookMenu);
     }
+
     private void showBookDetails(Book book) {
         StringBuilder details = new StringBuilder();
         details.append("Titel: ").append(book.getTitle()).append("\n");
@@ -193,11 +202,20 @@ public class BooksPane extends VBox {
             System.exit(0);
         });
 
-        getAddItem().setOnAction(e -> new AddBookDialog(controller, this::refreshSearch).showAndWait());
+        getAddItem().setOnAction(e -> {
+            if (!authorsAndGenresLoaded) {
+                dialogWaitingToShow = true;
+                controller.loadAuthorsAndGenresForDialog();
+                showAlertAndWait("Laddar författare och genrer...", Alert.AlertType.INFORMATION);
+            } else {
+                showAddBookDialog();
+            }
+        });
+
         getRateItem().setOnAction(e->{
             Book selected = booksTable.getSelectionModel().getSelectedItem();
             if (selected!=null){
-                new RateBookDialog(controller, selected, this::refreshSearch).showAndWait();
+                new RateBookDialog(controller, selected).showAndWait();
             } else{
                 showAlertAndWait("Välj en bok först!", Alert.AlertType.WARNING);
             }
@@ -249,5 +267,54 @@ public class BooksPane extends VBox {
         if (!searchField.getText().isEmpty()) {
             searchButton.fire();
         }
+    }
+
+    public String getSearchFieldText() {
+        return searchField.getText();
+    }
+
+    public void triggerSearch() {
+        refreshSearch();
+    }
+    public void onAuthorsAndGenresLoaded() {
+        authorsAndGenresLoaded = true;
+        if (dialogWaitingToShow) {
+            dialogWaitingToShow = false;
+            showAddBookDialog();
+        }
+    }
+
+    private void showAddBookDialog() {
+        currentAddBookDialog = new AddBookDialog(controller, allAuthors, allGenres);
+        currentAddBookDialog.showAndWait();
+    }
+
+    public void updateAuthorsList(List<Author> authors) {
+        allAuthors.clear();
+        allAuthors.addAll(authors);
+    }
+
+    public void updateGenresList(List<Genre> genres) {
+        allGenres.clear();
+        allGenres.addAll(genres);
+    }
+
+    public void showAuthorsForBook(List<Author> authors) {
+        if (authors != null && !authors.isEmpty()) {
+            StringBuilder sb = new StringBuilder();
+            sb.append("Författare för den valda boken:\n\n");
+            for (Author author : authors) {
+                sb.append("• ").append(author.getName()).append("\n");
+                sb.append("  Ålder: ").append(author.getAge()).append(" år\n");
+                sb.append("  Nationalitet: ").append(author.getNationality()).append("\n\n");
+            }
+            showAlertAndWait(sb.toString(), Alert.AlertType.INFORMATION);
+        } else {
+            showAlertAndWait("Inga författare hittades för denna bok.", Alert.AlertType.INFORMATION);
+        }
+    }
+
+    public void handleGenreIdLoaded(int genreId, String name) {
+        System.out.println("Genre ID för " + name + ": " + genreId);
     }
 }
